@@ -1,0 +1,43 @@
+import { NextResponse } from 'next/server'
+import { getSupabaseAdmin } from '@/lib/supabase-server'
+import { validateCreateOrder } from '@/lib/validation'
+import type { CreateOrderRequest } from '@/lib/types'
+
+export const dynamic = 'force-dynamic'
+// force-dynamic alone doesn't disable Next's Data Cache on the supabase-js
+// fetch (keyed by PostgREST URL); force-no-store guarantees fresh reads.
+export const fetchCache = 'force-no-store'
+
+export async function GET() {
+  const supabase = getSupabaseAdmin()
+  const start = new Date()
+  start.setUTCHours(0, 0, 0, 0) // midnight UTC today (DATA FACT #10)
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*, order_items(*)')
+    .gte('created_at', start.toISOString())
+    .order('tee_time', { ascending: true })
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json(data)
+}
+
+export async function POST(request: Request) {
+  let body: CreateOrderRequest
+  try {
+    body = (await request.json()) as CreateOrderRequest
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
+  }
+  const errors = validateCreateOrder(body)
+  if (errors.length) return NextResponse.json({ error: errors.join('; ') }, { status: 400 })
+
+  const supabase = getSupabaseAdmin()
+  const { data: orderId, error } = await supabase.rpc('create_order_with_items', {
+    p_member_name: body.member_name.trim(),
+    p_tee_time: body.tee_time,
+    p_special_requests: body.special_requests?.trim() || null,
+    p_items: body.items,
+  })
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ id: orderId }, { status: 201 })
+}
