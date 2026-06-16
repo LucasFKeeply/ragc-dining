@@ -1,6 +1,6 @@
 export interface TeeTimeOption {
-  value: string // "07:00".."15:00"
-  label: string // "7:00am".."3:00pm"
+  value: string // "07:00".."17:00"
+  label: string // "7:00am".."5:00pm"
 }
 
 export function formatTeeTimeLabel(value: string): string {
@@ -13,7 +13,7 @@ export function formatTeeTimeLabel(value: string): string {
 
 export function generateTeeTimes(): TeeTimeOption[] {
   const out: TeeTimeOption[] = []
-  for (let m = 7 * 60; m <= 15 * 60; m += 10) {
+  for (let m = 7 * 60; m <= 17 * 60; m += 10) {
     const value = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
     out.push({ value, label: formatTeeTimeLabel(value) })
   }

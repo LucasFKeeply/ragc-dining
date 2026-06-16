@@ -12,6 +12,15 @@ export function validateCreateOrder(
   if (typeof body.tee_time !== 'string' || !/^\d{2}:\d{2}$/.test(body.tee_time)) {
     errors.push('tee_time is required (HH:MM)')
   }
+  if (typeof body.tee_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.tee_date)) {
+    errors.push('tee_date is required (YYYY-MM-DD)')
+  }
+  if (
+    typeof body.member_email !== 'string' ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.member_email)
+  ) {
+    errors.push('Please enter a valid email address')
+  }
   if (!Array.isArray(body.items) || body.items.length === 0) {
     errors.push('At least one item is required')
   } else {

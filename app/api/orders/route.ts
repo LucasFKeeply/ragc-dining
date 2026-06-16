@@ -10,12 +10,11 @@ export const fetchCache = 'force-no-store'
 
 export async function GET() {
   const supabase = getSupabaseAdmin()
-  const start = new Date()
-  start.setUTCHours(0, 0, 0, 0) // midnight UTC today (DATA FACT #10)
+  // Filter by the date the round is played, not when the order was placed.
   const { data, error } = await supabase
     .from('orders')
     .select('*, order_items(*)')
-    .gte('created_at', start.toISOString())
+    .eq('tee_date', new Date().toISOString().slice(0, 10))
     .order('tee_time', { ascending: true })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json(data)
@@ -35,6 +34,8 @@ export async function POST(request: Request) {
   const { data: orderId, error } = await supabase.rpc('create_order_with_items', {
     p_member_name: body.member_name.trim(),
     p_tee_time: body.tee_time,
+    p_tee_date: body.tee_date,
+    p_member_email: body.member_email.trim(),
     p_special_requests: body.special_requests?.trim() || null,
     p_items: body.items,
   })

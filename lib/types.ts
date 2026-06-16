@@ -28,6 +28,8 @@ export interface Order {
   id: string
   member_name: string
   tee_time: string
+  tee_date: string | null
+  member_email: string | null
   special_requests: string | null
   status: OrderStatus
   created_at: string
@@ -40,6 +42,8 @@ export interface OrderWithItems extends Order {
 export interface CreateOrderRequest {
   member_name: string
   tee_time: string
+  tee_date: string // "YYYY-MM-DD"
+  member_email: string
   special_requests?: string | null
   items: OrderItemInput[]
 }

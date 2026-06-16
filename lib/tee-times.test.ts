@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest'
 import { generateTeeTimes, formatTeeTimeLabel } from './tee-times'
 
 describe('generateTeeTimes', () => {
-  it('produces 49 slots 07:00–15:00 every 10 min', () => {
+  it('produces 61 slots 07:00–17:00 every 10 min', () => {
     const t = generateTeeTimes()
-    expect(t).toHaveLength(49)
+    expect(t).toHaveLength(61)
     expect(t[0]).toEqual({ value: '07:00', label: '7:00am' })
-    expect(t.at(-1)).toEqual({ value: '15:00', label: '3:00pm' })
+    expect(t.at(-1)).toEqual({ value: '17:00', label: '5:00pm' })
   })
 })
 

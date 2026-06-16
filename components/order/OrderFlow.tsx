@@ -13,6 +13,8 @@ type Step = 'details' | 'menu' | 'review' | 'confirmed'
 export function OrderFlow() {
   const [step, setStep] = useState<Step>('details')
   const [memberName, setMemberName] = useState('')
+  const [memberEmail, setMemberEmail] = useState('')
+  const [teeDate, setTeeDate] = useState('')
   const [teeTime, setTeeTime] = useState('')
   const [menu, setMenu] = useState<MenuItem[]>([])
   const [cart, setCart] = useState<Record<string, number>>({})
@@ -51,6 +53,8 @@ export function OrderFlow() {
       await createOrder({
         member_name: memberName.trim(),
         tee_time: teeTime,
+        tee_date: teeDate,
+        member_email: memberEmail.trim(),
         special_requests: specialRequests.trim() || null,
         items: lines.map((l) => ({
           menu_item_id: l.item.id,
@@ -71,6 +75,8 @@ export function OrderFlow() {
   function reset() {
     setStep('details')
     setMemberName('')
+    setMemberEmail('')
+    setTeeDate('')
     setTeeTime('')
     setCart({})
     setSpecialRequests('')
@@ -87,9 +93,13 @@ export function OrderFlow() {
       {step === 'details' && (
         <StepDetails
           memberName={memberName}
+          memberEmail={memberEmail}
+          teeDate={teeDate}
           teeTime={teeTime}
           onChange={(p) => {
             if (p.memberName !== undefined) setMemberName(p.memberName)
+            if (p.memberEmail !== undefined) setMemberEmail(p.memberEmail)
+            if (p.teeDate !== undefined) setTeeDate(p.teeDate)
             if (p.teeTime !== undefined) setTeeTime(p.teeTime)
           }}
           onNext={() => setStep('menu')}

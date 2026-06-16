@@ -32,7 +32,9 @@ export function KitchenDashboard() {
 
   return (
     <main className="mx-auto w-full max-w-[800px] px-4 py-6">
-      <h1 className="mb-4 text-xl font-semibold text-[var(--green)]">Kitchen — today’s orders</h1>
+      <h1 className="mb-4 text-xl font-semibold text-[var(--green)]">
+        Kitchen — {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+      </h1>
       <StatsBar orders={orders} />
       {error && <p className="my-3 rounded border border-red-300 p-2 text-red-700">{error}</p>}
       {loading ? <p className="text-[var(--muted)]">Loading…</p>
