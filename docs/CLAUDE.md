@@ -18,14 +18,17 @@ It is completely self-contained and hosted independently.
 
 #### /order — Member flow (public, no auth)
 Four steps managed by a single client-side state machine in OrderFlow.tsx:
-1. Enter name + select tee time from dropdown
-2. Browse menu by category, add items (Starter / Main / Dessert / Drink)
+1. Enter name + email, choose group size, pick the date and tee time
+2. Browse menu by category, add items (Mains / Sandwiches / Baguettes / Sides / Soup)
 3. Review order + optional special requests field
 4. Confirm → success screen with order reference (RAGC-DDMM-XXXX format)
 
 Rules:
 - Name field: required, min 2 characters
 - Tee time: required, selected from generated dropdown (07:00–15:00, 10-min slots)
+- Group size: 1–30, chosen on step 1. The menu is fetched only after step 1 and
+  filtered server-side by it: items with a max_group_size below the chosen size
+  are hidden. Going back from the menu clears the cart.
 - At least one item must be in the cart before proceeding to review
 - On confirm, write to Supabase via POST /api/orders
 
@@ -40,8 +43,10 @@ Rules:
 - Lists all menu items grouped by category
 - Toggle switch per item: available / unavailable
 - Unavailable items are hidden entirely from /order
-- No adding or deleting items in v1 — toggle only
-- Changes take effect immediately via PATCH /api/menu/[id]
+- Add new dishes (name, description, price, category, optional max_group_size)
+- Delete dishes — blocked (409) for items that already have orders; mark those
+  unavailable instead
+- Changes take effect immediately via PATCH/POST/DELETE /api/menu[/id]
 
 ---
 
@@ -60,13 +65,14 @@ Rules:
 #### menu_items
 ```
 id            uuid        PK, gen_random_uuid()
-name          text        NOT NULL
-description   text
-price         numeric     (10,2) NOT NULL
-category      text        CHECK IN ('starter','main','dessert','drink')
-available     boolean     DEFAULT true
-sort_order    integer     DEFAULT 0
-created_at    timestamptz DEFAULT now()
+name           text        NOT NULL
+description    text
+price          numeric     (10,2) NOT NULL
+category       text        CHECK IN ('starter','main','sandwich','baguette','side')
+available      boolean     DEFAULT true
+sort_order     integer     DEFAULT 0
+max_group_size integer     nullable — NULL = no limit; N = only shown when group size <= N
+created_at     timestamptz DEFAULT now()
 ```
 
 #### orders
@@ -99,8 +105,11 @@ even if the menu is edited after an order is placed.
 All routes use the Supabase service role key. Frontend never calls Supabase directly.
 
 ```
-GET  /api/menu              Returns all menu items where available = true
-PATCH /api/menu/[id]        Toggles available true/false (admin)
+GET    /api/menu            Returns available items; ?all=true returns all (admin);
+                            ?group_size=N also hides items whose max_group_size < N
+POST   /api/menu            Creates a menu item (admin)
+PATCH  /api/menu/[id]       Toggles available true/false (admin)
+DELETE /api/menu/[id]       Deletes a menu item (admin); 409 if it has orders
 
 GET  /api/orders            Returns all orders for today with nested order_items
 POST /api/orders            Creates order + order_items in a transaction
@@ -181,7 +190,6 @@ derived from the order's created_at and a random suffix.
 - Email sending from this app
 - SMS or WhatsApp notifications
 - Integration with BRS Golf or ClubV1
-- Ability to add or delete menu items (toggle only)
 - Multi-day order history or reporting
 - Printer or receipt output
 - Any analytics or tracking

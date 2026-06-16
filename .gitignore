@@ -9,3 +9,9 @@ next-env.d.ts
 
 # Playwright MCP session artifacts (snapshots, console logs, screenshots)
 .playwright-mcp/
+
+# Vercel CLI link metadata
+.vercel
+
+# Supabase CLI local state
+supabase/.temp/

@@ -7,6 +7,7 @@ interface StepDetailsProps {
   memberEmail: string
   teeDate: string // "YYYY-MM-DD" or ""
   teeTime: string // "HH:MM" or ""
+  groupSize: number
   onChange: (
     p: Partial<{
       memberName: string
@@ -15,6 +16,7 @@ interface StepDetailsProps {
       teeTime: string
     }>
   ) => void
+  onGroupSizeChange: (n: number) => void
   onNext: () => void
 }
 
@@ -30,11 +32,16 @@ export function StepDetails({
   memberEmail,
   teeDate,
   teeTime,
+  groupSize,
   onChange,
+  onGroupSizeChange,
   onNext,
 }: StepDetailsProps) {
   const [nameTouched, setNameTouched] = useState(false)
   const [emailTouched, setEmailTouched] = useState(false)
+  // Editable text for the group-size field, kept separate from the numeric
+  // groupSize so the member can clear it and retype; it's clamped on blur.
+  const [groupInput, setGroupInput] = useState(String(groupSize))
 
   // Generate the 14 day cards on the client after mount. Initial state is []
   // so the server-rendered HTML and the first client render both show an empty
@@ -51,6 +58,11 @@ export function StepDetails({
     )
   }, [])
 
+  // Reflect +/- button changes back into the editable text.
+  useEffect(() => {
+    setGroupInput(String(groupSize))
+  }, [groupSize])
+
   const teeTimes = generateTeeTimes()
   const nameValid = memberName.trim().length >= 2
   const emailValid = EMAIL_RE.test(memberEmail)
@@ -61,6 +73,32 @@ export function StepDetails({
   if (!emailValid) missing.push('a valid email')
   if (teeDate === '') missing.push('a date')
   if (teeTime === '') missing.push('a tee time')
+
+  function handleGroupSizeInput(raw: string) {
+    const n = Number.parseInt(raw, 10)
+    // Clamp clearly-too-large values immediately; otherwise show exactly what
+    // was typed and defer the empty/invalid/<1 correction to blur, so the
+    // field can be cleared and retyped.
+    if (!Number.isNaN(n) && n > 30) {
+      setGroupInput('30')
+      onGroupSizeChange(30)
+      return
+    }
+    setGroupInput(raw)
+    if (!Number.isNaN(n) && n >= 1) onGroupSizeChange(n)
+  }
+
+  function handleGroupSizeBlur() {
+    const n = Number.parseInt(groupInput, 10)
+    if (Number.isNaN(n) || n < 1) {
+      setGroupInput('1')
+      onGroupSizeChange(1)
+    } else {
+      const clamped = Math.min(30, n)
+      setGroupInput(String(clamped))
+      onGroupSizeChange(clamped)
+    }
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -109,7 +147,46 @@ export function StepDetails({
         <p className="mt-1 text-sm text-red-700">Please enter a valid email address</p>
       )}
 
-      {/* Section 3 — Date strip */}
+      {/* Section 3 — Group size */}
+      <label className="mb-1 mt-4 block text-sm font-medium" htmlFor="groupSize">
+        How many in your group?
+      </label>
+      <div className="flex">
+        <button
+          type="button"
+          aria-label="Decrease group size"
+          onClick={() => onGroupSizeChange(Math.max(1, groupSize - 1))}
+          disabled={groupSize <= 1}
+          className="flex items-center justify-center rounded-l border border-[var(--border)] disabled:opacity-50"
+          style={{ minHeight: 48, width: 48, fontSize: 20 }}
+        >
+          −
+        </button>
+        <input
+          id="groupSize"
+          type="number"
+          min="1"
+          max="30"
+          inputMode="numeric"
+          value={groupInput}
+          onChange={(e) => handleGroupSizeInput(e.target.value)}
+          onBlur={handleGroupSizeBlur}
+          className="flex-1 border-y border-[var(--border)] text-center"
+          style={{ minHeight: 48, fontSize: 18 }}
+        />
+        <button
+          type="button"
+          aria-label="Increase group size"
+          onClick={() => onGroupSizeChange(Math.min(30, groupSize + 1))}
+          disabled={groupSize >= 30}
+          className="flex items-center justify-center rounded-r border border-[var(--border)] disabled:opacity-50"
+          style={{ minHeight: 48, width: 48, fontSize: 20 }}
+        >
+          +
+        </button>
+      </div>
+
+      {/* Section 4 — Date strip */}
       <label className="mb-1 mt-4 block text-sm font-medium">Date of your round</label>
       <div className="flex" style={{ overflowX: 'auto', gap: 8, paddingBottom: 4 }}>
         {dates.map((d) => {
@@ -143,7 +220,7 @@ export function StepDetails({
         })}
       </div>
 
-      {/* Section 4 — Time grid (only after a date is selected) */}
+      {/* Section 5 — Time grid (only after a date is selected) */}
       {teeDate !== '' && (
         <>
           <label className="mb-1 mt-4 block text-sm font-medium">Tee time</label>

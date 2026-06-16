@@ -14,7 +14,7 @@ interface StepMenuProps {
 }
 
 export function StepMenu({ menu, cart, setQty, onBack, onReview }: StepMenuProps) {
-  const [active, setActive] = useState<Category>('starter')
+  const [active, setActive] = useState<Category>('main')
   const items = menu.filter((m) => m.category === active)
   const itemCount = Object.values(cart).reduce((s, q) => s + q, 0)
   const total = menu.reduce((s, m) => s + m.price * (cart[m.id] ?? 0), 0)

@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { CartLine, MenuItem } from '@/lib/types'
 import { fetchMenu, createOrder } from '@/lib/api-client'
 import { StepDetails } from './StepDetails'
@@ -21,10 +21,24 @@ export function OrderFlow() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [orderRef, setOrderRef] = useState<string | null>(null)
+  const [groupSize, setGroupSize] = useState(1)
+  const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
-    fetchMenu().then(setMenu).catch((e) => setError(e.message))
-  }, [])
+  // Fetch the menu only once the member has chosen a group size, so the server
+  // can filter out items that aren't offered to a group that large.
+  async function handleDetailsNext() {
+    setLoading(true)
+    setError(null)
+    try {
+      const items = await fetchMenu({ groupSize })
+      setMenu(items)
+      setStep('menu')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load menu')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   function setQty(id: string, qty: number) {
     setCart((c) => {
@@ -77,6 +91,7 @@ export function OrderFlow() {
     setMemberEmail('')
     setTeeDate('')
     setTeeTime('')
+    setGroupSize(1)
     setCart({})
     setSpecialRequests('')
     setError(null)
@@ -90,29 +105,42 @@ export function OrderFlow() {
         <p className="text-sm text-[var(--muted)]">Dining pre-order</p>
       </header>
       {step === 'details' && (
-        <StepDetails
-          memberName={memberName}
-          memberEmail={memberEmail}
-          teeDate={teeDate}
-          teeTime={teeTime}
-          onChange={(p) => {
-            if (p.memberName !== undefined) setMemberName(p.memberName)
-            if (p.memberEmail !== undefined) setMemberEmail(p.memberEmail)
-            if (p.teeDate !== undefined) setTeeDate(p.teeDate)
-            if (p.teeTime !== undefined) setTeeTime(p.teeTime)
-          }}
-          onNext={() => setStep('menu')}
-        />
+        <>
+          {error && (
+            <p className="mb-3 rounded border border-red-300 p-2 text-sm text-red-700">{error}</p>
+          )}
+          <StepDetails
+            memberName={memberName}
+            memberEmail={memberEmail}
+            teeDate={teeDate}
+            teeTime={teeTime}
+            groupSize={groupSize}
+            onChange={(p) => {
+              if (p.memberName !== undefined) setMemberName(p.memberName)
+              if (p.memberEmail !== undefined) setMemberEmail(p.memberEmail)
+              if (p.teeDate !== undefined) setTeeDate(p.teeDate)
+              if (p.teeTime !== undefined) setTeeTime(p.teeTime)
+            }}
+            onGroupSizeChange={setGroupSize}
+            onNext={handleDetailsNext}
+          />
+        </>
       )}
-      {step === 'menu' && (
-        <StepMenu
-          menu={menu}
-          cart={cart}
-          setQty={setQty}
-          onBack={() => setStep('details')}
-          onReview={() => setStep('review')}
-        />
-      )}
+      {step === 'menu' &&
+        (loading ? (
+          <p className="text-[var(--muted)]">Loading menu…</p>
+        ) : (
+          <StepMenu
+            menu={menu}
+            cart={cart}
+            setQty={setQty}
+            onBack={() => {
+              setCart({})
+              setStep('details')
+            }}
+            onReview={() => setStep('review')}
+          />
+        ))}
       {step === 'review' && (
         <StepReview
           lines={lines}

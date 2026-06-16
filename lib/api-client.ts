@@ -8,8 +8,11 @@ async function jsonOrThrow<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>
 }
 
-export async function fetchMenu(opts?: { all?: boolean }): Promise<MenuItem[]> {
-  const qs = opts?.all ? '?all=true' : ''
+export async function fetchMenu(opts?: { all?: boolean; groupSize?: number }): Promise<MenuItem[]> {
+  const params = new URLSearchParams()
+  if (opts?.all) params.set('all', 'true')
+  if (opts?.groupSize) params.set('group_size', String(opts.groupSize))
+  const qs = params.toString() ? `?${params.toString()}` : ''
   return jsonOrThrow<MenuItem[]>(await fetch(`/api/menu${qs}`, { cache: 'no-store' }))
 }
 
@@ -45,4 +48,27 @@ export async function patchOrderStatus(id: string, status: OrderStatus): Promise
       body: JSON.stringify({ status }),
     })
   )
+}
+
+export async function createMenuItem(payload: {
+  name: string
+  description?: string
+  price: number
+  category: string
+  max_group_size?: number | null
+}): Promise<MenuItem> {
+  return jsonOrThrow<MenuItem>(
+    await fetch('/api/menu', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  )
+}
+
+export async function deleteMenuItem(id: string): Promise<void> {
+  const res = await fetch(`/api/menu/${id}`, { method: 'DELETE' })
+  if (res.status === 204) return
+  const body = await res.json().catch(() => ({}))
+  throw new Error(body.error || `Delete failed (${res.status})`)
 }

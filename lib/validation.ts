@@ -1,4 +1,5 @@
 import type { CreateOrderRequest } from './types'
+import { CATEGORY_ORDER } from './types'
 
 export function validateCreateOrder(
   body: Partial<CreateOrderRequest> | null | undefined
@@ -40,6 +41,32 @@ export function validateCreateOrder(
   }
   if (body.special_requests != null && typeof body.special_requests !== 'string') {
     errors.push('special_requests must be a string')
+  }
+  return errors
+}
+
+export function validateMenuItem(body: unknown): string[] {
+  const errors: string[] = []
+  if (!body || typeof body !== 'object') return ['Invalid body']
+  // Guarded as a non-null object above; index into it as an unknown-valued record.
+  const b = body as Record<string, unknown>
+
+  // Widen the readonly Category[] to string[] so an unknown value can be tested.
+  const validCategories = CATEGORY_ORDER as readonly string[]
+
+  if (typeof b.name !== 'string' || b.name.trim().length < 2)
+    errors.push('Name must be at least 2 characters')
+  if (typeof b.price !== 'number' || b.price <= 0)
+    errors.push('Price must be a positive number')
+  if (typeof b.category !== 'string' || !validCategories.includes(b.category))
+    errors.push(`Category must be one of: ${CATEGORY_ORDER.join(', ')}`)
+  if (b.max_group_size !== undefined && b.max_group_size !== null) {
+    if (
+      typeof b.max_group_size !== 'number' ||
+      !Number.isInteger(b.max_group_size) ||
+      b.max_group_size < 1
+    )
+      errors.push('Max group size must be a positive integer')
   }
   return errors
 }

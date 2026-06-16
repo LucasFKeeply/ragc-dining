@@ -1,4 +1,4 @@
-export type Category = 'starter' | 'main' | 'dessert' | 'drink'
+export type Category = 'starter' | 'main' | 'sandwich' | 'baguette' | 'side'
 export type OrderStatus = 'pending' | 'preparing' | 'served'
 
 export interface MenuItem {
@@ -9,6 +9,7 @@ export interface MenuItem {
   category: Category
   available: boolean
   sort_order: number
+  max_group_size: number | null
   created_at: string
 }
 
@@ -53,12 +54,13 @@ export interface CartLine {
   quantity: number
 }
 
-export const CATEGORY_ORDER: Category[] = ['starter', 'main', 'dessert', 'drink']
+export const CATEGORY_ORDER: Category[] = ['main', 'sandwich', 'baguette', 'side', 'starter']
 export const CATEGORY_LABELS: Record<Category, string> = {
-  starter: 'Starters',
   main: 'Mains',
-  dessert: 'Desserts',
-  drink: 'Drinks',
+  sandwich: 'Sandwiches',
+  baguette: 'Baguettes',
+  side: 'Sides',
+  starter: 'Soup',
 }
 
 export const ORDER_STATUSES: OrderStatus[] = ['pending', 'preparing', 'served']
