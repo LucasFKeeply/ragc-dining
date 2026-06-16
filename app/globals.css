@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cream: #FAF7F2;
+  --green: #1C3B2E;
+  --gold: #C4973A;
+  --border: #E8E5DE;
+  --muted: #888780;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  background-color: var(--cream);
+  color: #1a1a1a;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
