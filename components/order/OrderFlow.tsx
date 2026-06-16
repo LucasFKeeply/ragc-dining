@@ -1,0 +1,122 @@
+'use client'
+import { useEffect, useMemo, useState } from 'react'
+import type { CartLine, MenuItem } from '@/lib/types'
+import { fetchMenu, createOrder } from '@/lib/api-client'
+import { generateOrderRef } from '@/lib/order-ref'
+import { StepDetails } from './StepDetails'
+import { StepMenu } from './StepMenu'
+import { StepReview } from './StepReview'
+import { StepConfirmed } from './StepConfirmed'
+
+type Step = 'details' | 'menu' | 'review' | 'confirmed'
+
+export function OrderFlow() {
+  const [step, setStep] = useState<Step>('details')
+  const [memberName, setMemberName] = useState('')
+  const [teeTime, setTeeTime] = useState('')
+  const [menu, setMenu] = useState<MenuItem[]>([])
+  const [cart, setCart] = useState<Record<string, number>>({})
+  const [specialRequests, setSpecialRequests] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [orderRef, setOrderRef] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetchMenu().then(setMenu).catch((e) => setError(e.message))
+  }, [])
+
+  function setQty(id: string, qty: number) {
+    setCart((c) => {
+      const next = { ...c }
+      if (qty <= 0) delete next[id]
+      else next[id] = qty
+      return next
+    })
+  }
+
+  const lines: CartLine[] = useMemo(
+    () =>
+      Object.entries(cart).flatMap(([id, quantity]) => {
+        const item = menu.find((m) => m.id === id)
+        return item ? [{ item, quantity }] : []
+      }),
+    [cart, menu]
+  )
+  const total = useMemo(() => lines.reduce((s, l) => s + l.item.price * l.quantity, 0), [lines])
+
+  async function confirm() {
+    setSubmitting(true)
+    setError(null)
+    try {
+      await createOrder({
+        member_name: memberName.trim(),
+        tee_time: teeTime,
+        special_requests: specialRequests.trim() || null,
+        items: lines.map((l) => ({
+          menu_item_id: l.item.id,
+          menu_item_name: l.item.name,
+          menu_item_price: l.item.price,
+          quantity: l.quantity,
+        })),
+      })
+      setOrderRef(generateOrderRef(new Date()))
+      setStep('confirmed')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not place order')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function reset() {
+    setStep('details')
+    setMemberName('')
+    setTeeTime('')
+    setCart({})
+    setSpecialRequests('')
+    setError(null)
+    setOrderRef(null)
+  }
+
+  return (
+    <main className="mx-auto min-h-screen w-full max-w-[420px] px-4 pb-28 pt-6">
+      <header className="mb-6">
+        <h1 className="text-lg font-semibold text-[var(--green)]">Royal Aberdeen Golf Club</h1>
+        <p className="text-sm text-[var(--muted)]">Dining pre-order</p>
+      </header>
+      {step === 'details' && (
+        <StepDetails
+          memberName={memberName}
+          teeTime={teeTime}
+          onChange={(p) => {
+            if (p.memberName !== undefined) setMemberName(p.memberName)
+            if (p.teeTime !== undefined) setTeeTime(p.teeTime)
+          }}
+          onNext={() => setStep('menu')}
+        />
+      )}
+      {step === 'menu' && (
+        <StepMenu
+          menu={menu}
+          cart={cart}
+          setQty={setQty}
+          onBack={() => setStep('details')}
+          onReview={() => setStep('review')}
+        />
+      )}
+      {step === 'review' && (
+        <StepReview
+          lines={lines}
+          total={total}
+          specialRequests={specialRequests}
+          onSpecialRequests={setSpecialRequests}
+          submitting={submitting}
+          error={error}
+          onBack={() => setStep('menu')}
+          onConfirm={confirm}
+        />
+      )}
+      {step === 'confirmed' && orderRef && <StepConfirmed orderRef={orderRef} onReset={reset} />}
+    </main>
+  )
+}
