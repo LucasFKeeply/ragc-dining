@@ -27,8 +27,8 @@ export async function fetchOrders(): Promise<OrderWithItems[]> {
   return jsonOrThrow<OrderWithItems[]>(await fetch('/api/orders', { cache: 'no-store' }))
 }
 
-export async function createOrder(payload: CreateOrderRequest): Promise<{ id: string }> {
-  return jsonOrThrow<{ id: string }>(
+export async function createOrder(payload: CreateOrderRequest): Promise<{ id: string; orderRef: string }> {
+  return jsonOrThrow<{ id: string; orderRef: string }>(
     await fetch('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

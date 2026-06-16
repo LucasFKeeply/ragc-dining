@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CartLine, MenuItem } from '@/lib/types'
 import { fetchMenu, createOrder } from '@/lib/api-client'
-import { generateOrderRef } from '@/lib/order-ref'
 import { StepDetails } from './StepDetails'
 import { StepMenu } from './StepMenu'
 import { StepReview } from './StepReview'
@@ -50,7 +49,7 @@ export function OrderFlow() {
     setSubmitting(true)
     setError(null)
     try {
-      await createOrder({
+      const data = await createOrder({
         member_name: memberName.trim(),
         tee_time: teeTime,
         tee_date: teeDate,
@@ -63,7 +62,7 @@ export function OrderFlow() {
           quantity: l.quantity,
         })),
       })
-      setOrderRef(generateOrderRef(new Date()))
+      setOrderRef(data.orderRef)
       setStep('confirmed')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not place order')

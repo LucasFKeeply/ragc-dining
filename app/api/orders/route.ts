@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-server'
 import { validateCreateOrder } from '@/lib/validation'
+import { generateOrderRef } from '@/lib/order-ref'
+import { sendOrderConfirmation } from '@/lib/email'
 import type { CreateOrderRequest } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -40,5 +42,23 @@ export async function POST(request: Request) {
     p_items: body.items,
   })
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ id: orderId }, { status: 201 })
+
+  const orderRef = generateOrderRef(new Date())
+
+  // A failed confirmation email must never fail the order — log and move on.
+  try {
+    await sendOrderConfirmation({
+      to: body.member_email,
+      memberName: body.member_name,
+      teeDate: body.tee_date,
+      teeTime: body.tee_time,
+      items: body.items,
+      specialRequests: body.special_requests ?? null,
+      orderRef,
+    })
+  } catch (err) {
+    console.error('Email send failed (order still created):', err)
+  }
+
+  return NextResponse.json({ id: orderId, orderRef }, { status: 201 })
 }
